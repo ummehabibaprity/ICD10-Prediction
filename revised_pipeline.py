@@ -88,16 +88,24 @@ code_to_title = dict(zip(desc_df["icd_code"].astype(str), desc_df["long_title"].
 titles = desc_df["long_title"].dropna().astype(str).str.lower()
 vocab  = set(w for t in titles for w in re.findall(r"\b[a-z]{4,}\b", t) if w not in ENGLISH_STOP_WORDS)
 vocab.update(["denies","without","negative","history","status","acute","chronic","no"])
+
 def filter_note(t):
     if not isinstance(t, str): return ""
     return " ".join([s for s in re.split(r"(?<=[.!?])\s+", t)
                      if set(re.findall(r"\b[a-z]{4,}\b", s.lower())).intersection(vocab)])
-joined["text"] = [filter_note(t) for t in joined["text"]]
-joined = joined[joined["text"].str.len() > 0].reset_index(drop=True)
+
+# Preserve both text versions on the same rows. The empty-filtered-notes filter
+# is retained to preserve the exact manuscript cohort (test = 17,126).
+joined["text_raw"]      = joined["text"].astype(str)
+joined["text_filtered"] = [filter_note(t) for t in joined["text_raw"]]
+joined["text"]          = joined["text_filtered"]
+joined = joined[joined["text_filtered"].str.len() > 0].reset_index(drop=True)
+
 def keep(df): return df[df["codes"].map(lambda s: any(c in label_to_index for c in s))].reset_index(drop=True)
 train_df = keep(joined[joined["split"] == "train"])
 dev_df   = keep(joined[joined["split"] == "dev"])
 test_df  = keep(joined[joined["split"] == "test"])
+print(f"  Train: {len(train_df):,} | Dev: {len(dev_df):,} | Test: {len(test_df):,}", flush=True)
 print(f"  Train: {len(train_df):,} | Dev: {len(dev_df):,} | Test: {len(test_df):,}", flush=True)
 
 # ---------------- SPLIT / LEAKAGE VALIDATION ----------------

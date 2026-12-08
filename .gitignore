@@ -1,0 +1,17 @@
+# Ignore everything by default
+*
+
+# Allow only reviewed root-level source code and documentation
+!/*.py
+!/README.md
+!/requirements.txt
+!/.gitignore
+!/LICENSE
+
+# Exclude temporary or obsolete Python scripts
+/*backup*.py
+/*before_reuse*.py
+
+# Exclude Python caches
+__pycache__/
+
